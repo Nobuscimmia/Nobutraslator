@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://api.anthropic.com; img-src 'self' data: blob:;">
+<title>Nobutraslator</title>
+<style>
+:root {
+  --bg: #0f0f13;
+  --bg2: #17171f;
+  --bg3: #1f1f2a;
+  --border: #2a2a38;
+  --border2: #383848;
+  --text: #e8e8f0;
+  --text2: #9090a8;
+  --text3: #606078;
+  --accent: #7c6ff7;
+  --accent2: #5b52e0;
+  --accent-glow: rgba(124,111,247,0.15);
+  --success: #4ade80;
+  --danger: #f87171;
+  --danger-bg: rgba(248,113,113,0.08);
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.5; overflow: hidden; }
+.layout { display: flex; height: 100vh; }
+
+/* SIDEBAR */
+.sidebar { width: 260px; min-width: 220px; max-width: 300px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 0; overflow: hidden; resize: horizontal; }
+.logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+.logo-name { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; background: linear-gradient(135deg, #a78bfa, #7c6ff7, #60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.logo-tag { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.sidebar-section { padding: 14px 16px 8px; }
+.sidebar-label { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+
+/* Mode tabs */
+.mode-tabs { display: flex; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.mode-tab { flex: 1; padding: 8px 6px; font-size: 12px; border: 1px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; border-radius: var(--radius-sm); transition: all .15s; text-align: center; font-family: inherit; }
+.mode-tab:hover { border-color: var(--border2); color: var(--text); background: var(--bg3); }
+.mode-tab.on { border-color: var(--accent); background: var(--accent-glow); color: var(--accent); }
+
+/* Drop zone */
+.drop-wrap { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.drop { border: 1.5px dashed var(--border2); border-radius: var(--radius); padding: 20px 12px; text-align: center; cursor: pointer; transition: all .15s; background: var(--bg3); }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-glow); }
+.drop-ico { font-size: 24px; margin-bottom: 6px; }
+.drop-main { font-size: 12px; color: var(--text2); }
+.drop-main strong { color: var(--text); font-weight: 500; }
+.drop-hint { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.btn-open { width: 100%; margin-top: 8px; padding: 8px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm); color: var(--text2); cursor: pointer; font-family: inherit; font-size: 12px; transition: all .15s; }
+.btn-open:hover { border-color: var(--accent); color: var(--accent); }
+
+/* File list */
+.flist { flex: 1; overflow-y: auto; padding: 8px 16px; }
+.flist::-webkit-scrollbar { width: 4px; }
+.flist::-webkit-scrollbar-track { background: transparent; }
+.flist::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.fp { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 6px; font-size: 12px; }
+.fp-ico { font-size: 14px; flex-shrink: 0; }
+.fp-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.fp-size { color: var(--text3); white-space: nowrap; font-size: 11px; }
+.fp-rm { cursor: pointer; background: none; border: none; color: var(--text3); font-size: 14px; padding: 0 2px; font-family: inherit; line-height: 1; flex-shrink: 0; }
+.fp-rm:hover { color: var(--danger); }
+
+/* Settings panel */
+.settings-panel { padding: 12px 16px; border-top: 1px solid var(--border); }
+.field { margin-bottom: 10px; }
+.field label { display: block; font-size: 11px; color: var(--text3); margin-bottom: 5px; font-weight: 500; }
+.field select, .field input { width: 100%; padding: 7px 9px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 12px; font-family: inherit; outline: none; }
+.field select:focus, .field input:focus { border-color: var(--accent); }
+.field select option { background: var(--bg3); }
+.lang-row { display: flex; align-items: center; gap: 6px; }
+.lang-row select { flex: 1; }
+.swap-btn { padding: 7px 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); cursor: pointer; font-family: inherit; transition: all .15s; font-size: 14px; flex-shrink: 0; }
+.swap-btn:hover { border-color: var(--border2); color: var(--text); }
+
+/* MAIN */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+.topbar-title { font-size: 13px; color: var(--text2); flex: 1; }
+.go-btn { padding: 8px 22px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: var(--radius-sm); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .15s; letter-spacing: .2px; }
+.go-btn:disabled { opacity: .35; cursor: not-allowed; }
+.go-btn:not(:disabled):hover { opacity: .88; }
+.cancel-btn { padding: 8px 14px; background: transparent; border: 1px solid var(--border2); border-radius: var(--radius-sm); color: var(--text2); font-family: inherit; font-size: 12px; cursor: pointer; transition: all .15s; }
+.cancel-btn:hover { border-color: var(--danger); color: var(--danger); }
+.cancel-btn[style*="none"] { display: none; }
+
+/* Progress */
+.progress-bar-wrap { flex-shrink: 0; display: none; padding: 0 20px 12px; background: var(--bg2); border-bottom: 1px solid var(--border); }
+.progress-bar-wrap.on { display: block; }
+.pbar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }
+.pf { height: 100%; background: linear-gradient(90deg, var(--accent), #60a5fa); transition: width .5s ease; border-radius: 2px; }
+.pm { font-size: 12px; color: var(--text2); }
+
+/* Content area */
+.content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text3); }
+.empty-ico { font-size: 48px; opacity: .5; }
+.empty-title { font-size: 16px; color: var(--text2); font-weight: 500; }
+.empty-sub { font-size: 13px; text-align: center; max-width: 340px; line-height: 1.7; }
+
+/* Error */
+.err { display: none; margin: 16px 20px 0; padding: 12px 16px; background: var(--danger-bg); border: 1px solid rgba(248,113,113,0.25); border-radius: var(--radius); color: var(--danger); font-size: 13px; line-height: 1.6; flex-shrink: 0; }
+.err.on { display: block; }
+
+/* Result card */
+.result-wrap { flex: 1; display: none; flex-direction: column; overflow: hidden; margin: 16px 20px; }
+.result-wrap.on { display: flex; }
+.result-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+.result-lbl { font-size: 12px; font-weight: 600; color: var(--text2); letter-spacing: .5px; text-transform: uppercase; }
+.result-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.act { padding: 6px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); cursor: pointer; font-family: inherit; font-size: 12px; transition: all .15s; }
+.act:hover { border-color: var(--border2); color: var(--text); }
+.act:disabled { opacity: .4; cursor: not-allowed; }
+.act.primary { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+.act.primary:hover { background: rgba(124,111,247,0.25); }
+.result-body { flex: 1; overflow-y: auto; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; font-size: 14px; line-height: 1.8; color: var(--text); white-space: pre-wrap; }
+.result-body::-webkit-scrollbar { width: 6px; }
+.result-body::-webkit-scrollbar-track { background: transparent; }
+.result-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* API key modal */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+.overlay.on { display: flex; }
+.modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; padding: 28px; width: 420px; max-width: 90vw; }
+.modal-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+.modal-input { width: 100%; padding: 10px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: inherit; font-size: 13px; outline: none; margin-bottom: 16px; }
+.modal-input:focus { border-color: var(--accent); }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-primary { padding: 9px 20px; background: var(--accent); border: none; border-radius: var(--radius-sm); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-primary:hover { background: var(--accent2); }
+.btn-secondary { padding: 9px 16px; background: transparent; border: 1px solid var(--border2); border-radius: var(--radius-sm); color: var(--text2); font-family: inherit; font-size: 13px; cursor: pointer; }
+.btn-secondary:hover { border-color: var(--border); color: var(--text); }
+
+/* Notif */
+.notif { position: fixed; bottom: 20px; right: 20px; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 12px 18px; font-size: 13px; color: var(--text); z-index: 200; transform: translateY(80px); opacity: 0; transition: all .3s ease; max-width: 320px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+.notif.show { transform: translateY(0); opacity: 1; }
+.notif.ok { border-left: 3px solid var(--success); }
+.notif.err-n { border-left: 3px solid var(--danger); }
+
+/* Hist in sidebar */
+.hist-item { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; transition: all .15s; font-size: 11px; }
+.hist-item:hover { background: var(--bg3); }
+.hist-item-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text2); }
+.hist-item-langs { color: var(--text3); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-name">Nobutraslator</div>
+      <div class="logo-tag">by Nobu · PDF, EPUB, DOCX, TXT, CBZ &amp; manga</div>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab on" data-mode="text">📄 Testo</button>
+      <button class="mode-tab" data-mode="img">🖼️ Manga/Img</button>
+    </div>
+
+    <div class="drop-wrap">
+      <div class="drop" id="drop">
+        <div class="drop-ico" id="dico">📄</div>
+        <div class="drop-main"><strong>Trascina</strong> il file qui</div>
+        <div class="drop-hint" id="dhint">PDF · EPUB · DOCX · TXT · HTML · CBZ</div>
+      </div>
+      <button class="btn-open" id="btnOpen">📂 Sfoglia file...</button>
+      <input type="file" id="fi" style="display:none">
+    </div>
+
+    <div class="flist" id="flist"></div>
+
+    <div class="settings-panel">
+      <div class="field">
+        <label>Lingua originale</label>
+        <select id="src"></select>
+      </div>
+      <div class="field">
+        <label>Traduci in</label>
+        <div class="lang-row">
+          <button class="swap-btn" id="swap" title="Scambia">⇄</button>
+          <select id="tgt"></select>
+        </div>
+      </div>
+      <div class="field" id="chkWrap">
+        <label>Parole per blocco</label>
+        <select id="chk">
+          <option value="800">800 — veloce</option>
+          <option value="1500">1500</option>
+          <option value="2000" selected>2000 — bilanciato</option>
+          <option value="3000">3000</option>
+          <option value="5000">5000 — più contesto</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>🔑 API Key Anthropic</label>
+        <input type="password" id="apiKey" placeholder="sk-ant-api03-..." autocomplete="off">
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topTitle">Seleziona un file dalla barra laterale</div>
+      <button class="cancel-btn" id="cancelBtn" style="display:none" onclick="cancelled=true;this.style.display='none'">Annulla</button>
+      <button class="go-btn" id="goBtn" disabled>Traduci →</button>
+    </div>
+
+    <div class="progress-bar-wrap" id="pw">
+      <div class="pbar"><div class="pf" id="pf" style="width:0%"></div></div>
+      <div class="pm" id="pm">Preparazione...</div>
+    </div>
+
+    <div class="err" id="er"></div>
+
+    <div class="content" id="content">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-ico">✨</div>
+        <div class="empty-title">Benvenuto in Nobutraslator</div>
+        <div class="empty-sub">Carica un PDF o delle immagini manga nella barra laterale, scegli le lingue e premi <strong>Traduci</strong>.</div>
+      </div>
+
+      <div class="result-wrap" id="resultWrap">
+        <div class="result-head">
+          <span class="result-lbl" id="resultLbl">Traduzione</span>
+          <div class="result-acts">
+            <button class="act" id="cpBtn">📋 Copia testo</button>
+            <button class="act" id="dTxt">⬇ TXT</button>
+            <button class="act" id="dPdf">⬇ PDF</button>
+            <button class="act" id="dCbz">⬇ CBZ</button>
+          </div>
+        </div>
+        <div class="result-body" id="rb"></div>
+      </div>
+    </div>
+
+    <!-- Hist section -->
+    <div id="histSection" style="display:none; border-top: 1px solid var(--border); padding: 8px 20px 12px;">
+      <div class="sidebar-label" style="padding:0; margin-bottom:6px;">Cronologia sessione</div>
+      <div id="histList"></div>
+    </div>
+  </main>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script src="../src/libs/jspdf.umd.min.js"></script>
+<script src="../src/libs/jszip.min.js"></script>
+<script>
+'use strict';
+let mode='text', files=[], cancelled=false, lastText='', imgResults=[], hist=[];
+
+const $=id=>document.getElementById(id);
+const drop=$('drop'),fi=$('fi'),flist=$('flist');
+const src=$('src'),tgt=$('tgt'),goBtn=$('goBtn');
+const pw=$('pw'),pf=$('pf'),pm=$('pm'),er=$('er');
+const resultWrap=$('resultWrap'),rb=$('rb'),resultLbl=$('resultLbl');
+const emptyState=$('emptyState'),topTitle=$('topTitle');
+
+const FORMATS={text:{accept:'.pdf,.epub,.docx,.txt,.md,.html,.htm,.cbz,.zip,.srt,.ass,.vtt',hint:'PDF · EPUB · DOCX · TXT · HTML · CBZ · SRT',ico:'📄',multiple:false},img:{accept:'image/jpeg,image/png,image/webp',hint:'JPG · PNG · WebP — più pagine manga',ico:'🖼️',multiple:true}};
+const FORMAT_ICONS={'.pdf':'📕','.epub':'📗','.docx':'📘','.txt':'📝','.md':'📝','.html':'🌐','.htm':'🌐','.cbz':'🗜️','.zip':'🗜️','.srt':'🎬','.ass':'🎬','.vtt':'🎬','.jpg':'🖼️','.jpeg':'🖼️','.png':'🖼️','.webp':'🖼️'};
+
+// — Languages
+const LANGS = [
+  ['auto','🔍 Rileva automaticamente'],
+  ['Italiano','🇮🇹 Italiano'],
+  ['Inglese','🇬🇧 Inglese'],
+  ['Giapponese','🇯🇵 Giapponese'],
+  ['Francese','🇫🇷 Francese'],
+  ['Spagnolo','🇪🇸 Spagnolo'],
+  ['Tedesco','🇩🇪 Tedesco'],
+  ['Portoghese','🇵🇹 Portoghese'],
+  ['Cinese','🇨🇳 Cinese (Mandarino)'],
+  ['Coreano','🇰🇷 Coreano'],
+  ['Russo','🇷🇺 Russo'],
+  ['Arabo','🇸🇦 Arabo'],
+  ['Olandese','🇳🇱 Olandese'],
+  ['Polacco','🇵🇱 Polacco'],
+  ['Turco','🇹🇷 Turco'],
+  ['Svedese','🇸🇪 Svedese'],
+  ['Norvegese','🇳🇴 Norvegese'],
+  ['Danese','🇩🇰 Danese'],
+  ['Finlandese','🇫🇮 Finlandese'],
+  ['Ebraico','🇮🇱 Ebraico'],
+  ['Hindi','🇮🇳 Hindi'],
+  ['Thai','🇹🇭 Thai'],
+  ['Vietnamita','🇻🇳 Vietnamita'],
+  ['Indonesiano','🇮🇩 Indonesiano'],
+  ['Ucraino','🇺🇦 Ucraino'],
+  ['Greco','🇬🇷 Greco'],
+  ['Rumeno','🇷🇴 Rumeno'],
+  ['Ungherese','🇭🇺 Ungherese'],
+  ['Ceco','🇨🇿 Ceco'],
+  ['Slovacco','🇸🇰 Slovacco'],
+  ['Bulgaro','🇧🇬 Bulgaro'],
+  ['Croato','🇭🇷 Croato'],
+  ['Serbo','🇷🇸 Serbo'],
+  ['Catalano','Catalano'],
+  ['Latino','🏛️ Latino'],
+];
+
+function buildSelects(){
+  src.innerHTML = LANGS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  tgt.innerHTML = LANGS.filter(([v])=>v!=='auto').map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  src.value = 'auto';
+  tgt.value = 'Italiano';
+}
+buildSelects();
+
+// — Load API key from localStorage
+const apiKeyInput = $('apiKey');
+apiKeyInput.value = localStorage.getItem('nt_apikey') || '';
+apiKeyInput.addEventListener('change', () => localStorage.setItem('nt_apikey', apiKeyInput.value.trim()));
+
+// — Mode tabs
+document.querySelectorAll('.mode-tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.mode-tab').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on'); mode=t.dataset.mode; resetFiles();
+  const f=FORMATS[mode];
+  $('dico').textContent=f.ico; $('dhint').textContent=f.hint;
+  fi.accept=f.accept; fi.multiple=f.multiple;
+  $('chkWrap').style.display=mode==='text'?'':'none';
+}));
+
+// — Drag & drop
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files.length)handleFiles(e.dataTransfer.files);});
+drop.addEventListener('click',()=>fi.click());
+$('btnOpen').addEventListener('click',()=>fi.click());
+fi.addEventListener('change',e=>{if(e.target.files.length)handleFiles(e.target.files);fi.value='';});
+
+window.openNativeFile=async()=>{if(!window.electronAPI){fi.click();return;}const r=await window.electronAPI.openFile({multiple:false,type:'text'});if(r?.length)processElectronFiles(r,'text');};
+window.openNativeImages=async()=>{if(!window.electronAPI){fi.click();return;}const r=await window.electronAPI.openFile({multiple:true,type:'img'});if(r?.length)processElectronFiles(r,'img');};
+
+function processElectronFiles(result,forceMode){
+  if(forceMode&&forceMode!==mode)document.querySelector(`.mode-tab[data-mode="${forceMode}"]`)?.click();
+  if(mode==='text'){files=[];flist.innerHTML='';}
+  for(const f of result){
+    if(mode==='text'&&files.length>0)break;
+    const entry={name:f.name,b64:f.data,size:f.size,mime:f.mime};
+    files.push(entry);renderPill(entry);
+  }
+  goBtn.disabled=files.length===0;updateTopTitle();
+}
+
+async function handleFiles(fl){
+  if(mode==='text'){files=[];flist.innerHTML='';}
+  for(const f of fl){
+    if(mode==='text'&&files.length>0)break;
+    const b64=await toB64(f);
+    const entry={name:f.name,b64,size:f.size,mime:f.type||'image/jpeg'};
+    files.push(entry);renderPill(entry);
+  }
+  goBtn.disabled=files.length===0;updateTopTitle();
+}
+
+function renderPill(entry){
+  const d=document.createElement('div');d.className='fp';
+  const kb=entry.size/1024;const sz=kb>1024?(kb/1024).toFixed(1)+' MB':Math.round(kb)+' KB';
+  const ext='.'+entry.name.split('.').pop().toLowerCase();
+  const ico=FORMAT_ICONS[ext]||'📄';
+  d.innerHTML=`<span class="fp-ico">${ico}</span><span class="fp-name">${entry.name}</span><span class="fp-size">${sz}</span><button class="fp-rm" title="Rimuovi">✕</button>`;
+  d.querySelector('.fp-rm').addEventListener('click',()=>{const i=files.indexOf(entry);if(i>=0)files.splice(i,1);d.remove();goBtn.disabled=files.length===0;updateTopTitle();});
+  flist.appendChild(d);
+}
+
+function resetFiles(){files=[];flist.innerHTML='';goBtn.disabled=true;updateTopTitle();}
+function updateTopTitle(){topTitle.textContent=!files.length?'Seleziona un file dalla barra laterale':files.length===1?files[0].name:`${files.length} file selezionati`;}
+function toB64(f){return new Promise((r,j)=>{const rd=new FileReader();rd.onload=e=>r(e.target.result.split(',')[1]);rd.onerror=j;rd.readAsDataURL(f);});}
+
+// — Swap
+$('swap').addEventListener('click',()=>{const sv=src.value,tv=tgt.value;if(sv==='auto')return;const vals=Array.from(src.options).map(o=>o.value);if(vals.includes(tv))src.value=tv;tgt.value=sv;});
+
+// — Translate
+goBtn.addEventListener('click',async()=>{
+  const apiKey=apiKeyInput.value.trim();
+  if(!apiKey){notify('Inserisci la tua API Key Anthropic nella barra laterale!','err');return;}
+  if(!files.length)return;
+  er.classList.remove('on');resultWrap.classList.remove('on');emptyState.style.display='none';
+  cancelled=false;imgResults=[];
+  pw.classList.add('on');goBtn.disabled=true;$('cancelBtn').style.display='';
+  const s=src.value,t=tgt.value;
+  try{
+    if(mode==='text')lastText=await translateFile(files[0],s,t,apiKey);
+    else lastText=await translateImages(files,s,t,apiKey);
+    if(cancelled){reset();return;}
+    rb.textContent=lastText;resultLbl.textContent=`Traduzione → ${t}`;resultWrap.classList.add('on');
+    addHist(files.map(f=>f.name).join(', '),s==='auto'?'Auto':s,t,lastText);
+    notify('✅ Traduzione completata!','ok');
+  }catch(e){if(!cancelled){er.textContent='Errore: '+e.message;er.classList.add('on');emptyState.style.display='';}}
+  finally{pw.classList.remove('on');goBtn.disabled=false;$('cancelBtn').style.display='none';}
+});
+
+function reset(){pw.classList.remove('on');goBtn.disabled=false;$('cancelBtn').style.display='none';}
+
+// — Translate any text file via IPC
+async function translateFile(entry,s,t,apiKey){
+  const ext='.'+entry.name.split('.').pop().toLowerCase();
+  setP(5,`Lettura ${ext.slice(1).toUpperCase()}...`);
+  if(!window.electronAPI?.extractText)throw new Error('Estrazione file disponibile solo nella versione desktop.');
+  const result=await window.electronAPI.extractText({base64:entry.b64,filename:entry.name});
+  if(!result.success)throw new Error(result.error);
+  // CBZ → switch to vision pipeline
+  if(result.images){
+    setP(10,`CBZ: ${result.images.length} pagine — avvio traduzione visione...`);
+    const rows=[];
+    for(let i=0;i<result.images.length;i++){
+      if(cancelled)throw new Error('Annullato');
+      setP(10+(i/result.images.length)*88,`CBZ pag. ${i+1} / ${result.images.length}`);
+      const txt=await apiImage(result.images[i].b64,result.images[i].mime,s,t,apiKey);
+      imgResults.push({name:result.images[i].name,b64:result.images[i].b64,mime:result.images[i].mime,text:txt});
+      rows.push(`=== Pagina ${i+1}: ${result.images[i].name} ===\n\n${txt}`);
+    }
+    setP(100,'Completato!');return rows.join('\n\n\n');
+  }
+  const fullTxt=result.text;
+  if(!fullTxt?.trim())throw new Error('Nessun testo trovato. Se è scansionato usa la modalità Immagine.');
+  setP(20,`${result.format} · ${result.pages} pag. — preparazione blocchi...`);
+  const wpp=parseInt($('chk').value);
+  const words=fullTxt.split(/\s+/).filter(Boolean);
+  const chunks=[];
+  for(let i=0;i<words.length;i+=wpp)chunks.push(words.slice(i,i+wpp).join(' '));
+  const parts=[],t0=Date.now();
+  for(let i=0;i<chunks.length;i++){
+    if(cancelled)throw new Error('Annullato');
+    const pct=22+(i/chunks.length)*78;
+    const el=(Date.now()-t0)/1000;
+    const eta=i>0?Math.round((el/i)*(chunks.length-i))+'s':'...';
+    setP(pct,`Blocco ${i+1} / ${chunks.length} — ~${eta} rimanenti`);
+    parts.push(await apiText(chunks[i],s,t,i+1,chunks.length,apiKey));
+  }
+  setP(100,'Completato!');return parts.join('\n\n');
+}
+
+// — Image / Manga
+async function translateImages(imgs,s,t,apiKey){
+  const rows=[];
+  for(let i=0;i<imgs.length;i++){
+    if(cancelled)throw new Error('Annullato');
+    setP((i/imgs.length)*95,`Pagina ${i+1} / ${imgs.length}: ${imgs[i].name}`);
+    const txt=await apiImage(imgs[i].b64,imgs[i].mime||'image/jpeg',s,t,apiKey);
+    imgResults.push({name:imgs[i].name,b64:imgs[i].b64,mime:imgs[i].mime,text:txt});
+    rows.push(`=== Pagina ${i+1}: ${imgs[i].name} ===\n\n${txt}`);
+  }
+  setP(100,'Completato!');return rows.join('\n\n\n');
+}
+
+async function apiText(text,s,t,n,tot,apiKey){
+  const sL=s==='auto'?'':` in ${s}`;
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:4096,messages:[{role:'user',content:`Sei un traduttore professionale. Blocco ${n} di ${tot}${sL}. Traduci in ${t} mantenendo struttura. Solo testo tradotto:\n\n${text}`}]})});
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||`API ${res.status}`);}
+  return(await res.json()).content.map(b=>b.text||'').join('');
+}
+
+async function apiImage(b64,mime,s,t,apiKey){
+  const sL=s!=='auto'?`La pagina è in ${s}.`:'';
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2048,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data:b64}},{type:'text',text:`Traduttore manga/fumetti. ${sL} Estrai e traduci in ${t}: dialoghi, narrazione, effetti sonori. Formato: [Elemento]: testo. Se vuota: "(Pagina senza testo)".`}]}]})});
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||`API ${res.status}`);}
+  return(await res.json()).content.map(b=>b.text||'').join('');
+}
+
+function setP(pct,msg){pf.style.width=Math.min(100,Math.round(pct))+'%';pm.textContent=msg;}
+
+// — Export
+$('cpBtn').addEventListener('click',()=>{
+  navigator.clipboard.writeText(lastText).then(()=>notify('Testo copiato!','ok'));
+});
+
+$('dTxt').addEventListener('click',()=>{
+  const name = bn(files[0]?.name)+'_'+tgt.value.toLowerCase()+'.txt';
+  if(window.electronAPI){
+    const data = btoa(unescape(encodeURIComponent(lastText)));
+    window.electronAPI.saveFile({defaultName:name, ext:'txt', data}).then(p=>{ if(p) notify('Salvato in: '+p,'ok'); });
+  } else { dlBlob(new Blob([lastText],{type:'text/plain;charset=utf-8'}), name); }
+});
+
+$('dPdf').addEventListener('click', async ()=>{
+  const btn=$('dPdf'); btn.textContent='Generando...'; btn.disabled=true;
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), M=20;
+    // Cover page
+    doc.setFillColor(15,15,19); doc.rect(0,0,W,H,'F');
+    doc.setTextColor(200,190,255); doc.setFont('helvetica','bold'); doc.setFontSize(26);
+    doc.text('Nobutraslator',M,38);
+    doc.setTextColor(160,155,200); doc.setFont('helvetica','normal'); doc.setFontSize(11);
+    doc.text(files[0]?.name||'traduzione',M,52);
+    doc.text(`${src.value==='auto'?'Auto detect':src.value} → ${tgt.value}`,M,62);
+    doc.text(`Tradotto il ${new Date().toLocaleDateString('it-IT')}`,M,72);
+    // Content pages
+    doc.addPage(); doc.setFillColor(255,255,255); doc.rect(0,0,W,H,'F');
+    doc.setTextColor(30,30,30); doc.setFont('times','normal'); doc.setFontSize(11);
+    let y=M;
+    const lines=doc.splitTextToSize(lastText,W-M*2);
+    for(const ln of lines){
+      if(y>H-M){ doc.addPage(); doc.setFillColor(255,255,255); doc.rect(0,0,W,H,'F'); y=M; }
+      doc.text(ln,M,y); y+=5.5;
+    }
+    const tot=doc.internal.getNumberOfPages();
+    for(let i=2;i<=tot;i++){ doc.setPage(i); doc.setFontSize(9); doc.text(`${i-1} / ${tot-1}`,W/2,H-10,{align:'center'}); }
+    const name = bn(files[0]?.name)+'_'+tgt.value.toLowerCase()+'.pdf';
+    if(window.electronAPI){
+      const ab=doc.output('arraybuffer');
+      const b64=ab2b64(ab);
+      window.electronAPI.saveFile({defaultName:name,ext:'pdf',data:b64}).then(p=>{ if(p) notify('PDF salvato: '+p,'ok'); });
+    } else { doc.save(name); }
+  }catch(e){ er.textContent='Errore PDF: '+e.message; er.classList.add('on'); }
+  btn.textContent='⬇ PDF'; btn.disabled=false;
+});
+
+$('dCbz').addEventListener('click', async ()=>{
+  const btn=$('dCbz'); btn.textContent='Generando CBZ...'; btn.disabled=true;
+  try{
+    const zip=new JSZip(), base=bn(files[0]?.name);
+    if(mode==='img'&&imgResults.length>0){
+      for(let i=0;i<imgResults.length;i++){
+        const{name,b64,mime,text}=imgResults[i];
+        const img=await loadImg('data:'+mime+';base64,'+b64);
+        const IW=img.naturalWidth, IH=img.naturalHeight;
+        const TW=Math.max(480,Math.round(IW*0.65));
+        const CH=Math.max(IH,700);
+        const c=document.createElement('canvas'); c.width=IW+TW; c.height=CH;
+        const ctx=c.getContext('2d');
+        ctx.fillStyle='#111'; ctx.fillRect(0,0,IW+TW,CH);
+        ctx.drawImage(img,0,0,IW,IH);
+        ctx.fillStyle='#FFFEF5'; ctx.fillRect(IW,0,TW,CH);
+        ctx.strokeStyle='#555'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(IW,0); ctx.lineTo(IW,CH); ctx.stroke();
+        const fs=Math.max(15,Math.round(TW*0.033));
+        ctx.fillStyle='#444'; ctx.font=`bold ${fs+2}px sans-serif`;
+        ctx.fillText(`Pag. ${i+1} — ${name}`,IW+16,fs+18);
+        ctx.strokeStyle='#DDD'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(IW+14,fs+28); ctx.lineTo(IW+TW-14,fs+28); ctx.stroke();
+        ctx.font=`${fs}px Georgia,serif`; ctx.fillStyle='#1a1a1a';
+        const wl=wrapCtx(ctx,text,TW-32);
+        let ty=fs+52;
+        for(const ln of wl){
+          if(ty>CH-14) break;
+          if(!ln){ty+=Math.round(fs*0.5);continue;}
+          ctx.fillText(ln,IW+16,ty); ty+=Math.round(fs*1.55);
+        }
+        const blob=await toBlob(c,'image/jpeg',0.92);
+        zip.file(`page_${String(i+1).padStart(3,'0')}.jpg`,await blob.arrayBuffer());
+      }
+    } else {
+      const LPP=42, FW=1240, FH=1754, FM=72;
+      const allL=txtLines(lastText,68);
+      const pages=[];
+      for(let i=0;i<allL.length;i+=LPP) pages.push(allL.slice(i,i+LPP));
+      for(let p=0;p<pages.length;p++){
+        const c=document.createElement('canvas'); c.width=FW; c.height=FH;
+        const ctx=c.getContext('2d');
+        ctx.fillStyle='#FFFEF8'; ctx.fillRect(0,0,FW,FH);
+        ctx.strokeStyle='#E0DDD5'; ctx.lineWidth=2; ctx.strokeRect(FM/2,FM/2,FW-FM,FH-FM);
+        ctx.fillStyle='#222'; ctx.font='bold 28px sans-serif';
+        ctx.fillText('Nobutraslator',FM,68);
+        ctx.fillStyle='#999'; ctx.font='18px sans-serif';
+        ctx.fillText(`${base} · Pag. ${p+1} / ${pages.length}`,FM,96);
+        ctx.strokeStyle='#DDD'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(FM,110); ctx.lineTo(FW-FM,110); ctx.stroke();
+        ctx.fillStyle='#1a1a1a'; ctx.font='25px Georgia,serif';
+        let y=148;
+        for(const ln of pages[p]){ ctx.fillText(ln,FM,y); y+= ln?38:16; }
+        const blob=await toBlob(c,'image/jpeg',0.92);
+        zip.file(`page_${String(p+1).padStart(3,'0')}.jpg`,await blob.arrayBuffer());
+      }
+    }
+    const name=base+'_'+tgt.value.toLowerCase()+'.cbz';
+    const zb=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+    if(window.electronAPI){
+      const ab=await zb.arrayBuffer();
+      const b64=ab2b64(ab);
+      window.electronAPI.saveFile({defaultName:name,ext:'cbz',data:b64}).then(p=>{ if(p) notify('CBZ salvato: '+p,'ok'); });
+    } else { dlBlob(zb,name); }
+  }catch(e){ er.textContent='Errore CBZ: '+e.message; er.classList.add('on'); }
+  btn.textContent='⬇ CBZ'; btn.disabled=false;
+});
+
+// — Helpers
+// Safe ArrayBuffer → base64 (avoids stack overflow on large files)
+function ab2b64(ab){
+  const bytes = new Uint8Array(ab);
+  const CHUNK = 8192;
+  let b64 = '';
+  for(let i = 0; i < bytes.length; i += CHUNK){
+    b64 += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(b64);
+}
+function wrapCtx(ctx,text,maxW){
+  const res=[];
+  for(const para of text.split('\n')){
+    if(!para.trim()){res.push('');continue;}
+    const words=para.split(' ');let line='';
+    for(const w of words){
+      const test=line?line+' '+w:w;
+      if(ctx.measureText(test).width>maxW&&line){res.push(line);line=w;}else line=test;
+    }
+    if(line) res.push(line);
+  }
+  return res;
+}
+function txtLines(text,cpl){
+  const res=[];
+  for(const para of text.split('\n')){
+    if(!para.trim()){res.push('');continue;}
+    const words=para.split(' ');let line='';
+    for(const w of words){
+      if((line+' '+w).length>cpl&&line){res.push(line);line=w;}
+      else line=line?line+' '+w:w;
+    }
+    if(line) res.push(line);
+  }
+  return res;
+}
+function loadImg(src){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src;});}
+function toBlob(c,mt,q){return new Promise(r=>c.toBlob(r,mt,q));}
+function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+function bn(name){return(name||'traduzione').replace(/\.[^.]+$/,'');}
+
+function notify(msg,type='ok'){
+  const n=$('notif');
+  n.textContent=msg; n.className='notif '+(type==='ok'?'ok':'err-n');
+  n.classList.add('show');
+  setTimeout(()=>n.classList.remove('show'),3200);
+}
+
+function addHist(name,s,t,text){
+  hist.unshift({name,s,t,text}); if(hist.length>8) hist.pop(); renderHist();
+}
+function renderHist(){
+  if(!hist.length) return;
+  $('histSection').style.display=''; $('histList').innerHTML='';
+  hist.forEach(item=>{
+    const d=document.createElement('div'); d.className='hist-item';
+    d.innerHTML=`<span>${item.name.match(/\.pdf$/i)?'📄':'🖼️'}</span><span class="hist-item-name">${item.name}</span><span class="hist-item-langs">${item.s}→${item.t}</span>`;
+    d.addEventListener('click',()=>{ lastText=item.text; rb.textContent=item.text; resultLbl.textContent=`Traduzione → ${item.t}`; resultWrap.classList.add('on'); emptyState.style.display='none'; });
+    $('histList').appendChild(d);
+  });
+}
+
+// Expose for menu shortcuts
+window.showSettings = () => apiKeyInput.focus();
+</script>
+</body>
+</html>

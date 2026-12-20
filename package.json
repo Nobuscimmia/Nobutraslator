@@ -1,0 +1,63 @@
+{
+  "name": "nobutraslator",
+  "version": "2.0.0",
+  "description": "Traduttore PDF, EPUB, DOCX, TXT, CBZ, HTML con AI — by Nobu",
+  "main": "main.js",
+  "author": "Nobu",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "pdf-parse": "^1.1.1",
+    "mammoth": "^1.7.0",
+    "epub2": "^3.0.2",
+    "jszip": "^3.10.1"
+  },
+  "build": {
+    "appId": "com.nobu.nobutraslator",
+    "productName": "Nobutraslator",
+    "copyright": "by Nobu",
+    "directories": { "output": "dist" },
+    "files": [
+      "main.js", "preload.js", "src/**/*", "assets/**/*",
+      "node_modules/pdf-parse/**/*",
+      "node_modules/mammoth/**/*",
+      "node_modules/epub2/**/*",
+      "node_modules/jszip/**/*",
+      "node_modules/@xmldom/**/*",
+      "node_modules/bluebird/**/*",
+      "node_modules/adm-zip/**/*",
+      "node_modules/xml2js/**/*",
+      "node_modules/argparse/**/*",
+      "node_modules/base64-js/**/*",
+      "node_modules/dingbat-to-unicode/**/*",
+      "node_modules/lop/**/*",
+      "node_modules/path-is-absolute/**/*",
+      "node_modules/underscore/**/*",
+      "node_modules/xmlbuilder/**/*",
+      "node_modules/array-hyper-unique/**/*",
+      "node_modules/crlf-normalize/**/*",
+      "node_modules/tslib/**/*"
+    ],
+    "forceCodeSigning": false,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Nobutraslator"
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.6.4"
+  }
+}

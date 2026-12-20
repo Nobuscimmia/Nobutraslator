@@ -1,0 +1,14 @@
+# dependencies and builds
+node_modules/
+dist/
+out/
+*.exe
+*.blockmap
+*.asar
+
+# secrets, logs, local data
+.env
+.env.*
+*.log
+*.key
+*.pem
