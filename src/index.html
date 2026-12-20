@@ -332,10 +332,10 @@ document.querySelectorAll('.mode-tab').forEach(t=>t.addEventListener('click',()=
 // — Drag & drop
 drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
-drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files.length)handleFiles(e.dataTransfer.files);});
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files.length)handleFiles([...e.dataTransfer.files]);});
 drop.addEventListener('click',()=>fi.click());
 $('btnOpen').addEventListener('click',()=>fi.click());
-fi.addEventListener('change',e=>{if(e.target.files.length)handleFiles(e.target.files);fi.value='';});
+fi.addEventListener('change',e=>{if(e.target.files.length)handleFiles([...e.target.files]);fi.value='';});
 
 window.openNativeFile=async()=>{if(!window.electronAPI){fi.click();return;}const r=await window.electronAPI.openFile({multiple:false,type:'text'});if(r?.length)processElectronFiles(r,'text');};
 window.openNativeImages=async()=>{if(!window.electronAPI){fi.click();return;}const r=await window.electronAPI.openFile({multiple:true,type:'img'});if(r?.length)processElectronFiles(r,'img');};
@@ -455,14 +455,14 @@ async function translateImages(imgs,s,t,apiKey){
 
 async function apiText(text,s,t,n,tot,apiKey){
   const sL=s==='auto'?'':` in ${s}`;
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:4096,messages:[{role:'user',content:`Sei un traduttore professionale. Blocco ${n} di ${tot}${sL}. Traduci in ${t} mantenendo struttura. Solo testo tradotto:\n\n${text}`}]})});
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:16000,thinking:{type:'between_tools'},messages:[{role:'user',content:`Sei un traduttore professionale. Blocco ${n} di ${tot}${sL}. Traduci in ${t} mantenendo struttura. Solo testo tradotto:\n\n${text}`}]})});
   if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||`API ${res.status}`);}
   return(await res.json()).content.map(b=>b.text||'').join('');
 }
 
 async function apiImage(b64,mime,s,t,apiKey){
   const sL=s!=='auto'?`La pagina è in ${s}.`:'';
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2048,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data:b64}},{type:'text',text:`Traduttore manga/fumetti. ${sL} Estrai e traduci in ${t}: dialoghi, narrazione, effetti sonori. Formato: [Elemento]: testo. Se vuota: "(Pagina senza testo)".`}]}]})});
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:4096,thinking:{type:'between_tools'},messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data:b64}},{type:'text',text:`Traduttore manga/fumetti. ${sL} Estrai e traduci in ${t}: dialoghi, narrazione, effetti sonori. Formato: [Elemento]: testo. Se vuota: "(Pagina senza testo)".`}]}]})});
   if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||`API ${res.status}`);}
   return(await res.json()).content.map(b=>b.text||'').join('');
 }

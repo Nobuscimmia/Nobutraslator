@@ -17,7 +17,7 @@ function createWindow() {
 
   const menu = Menu.buildFromTemplate([
     { label: 'Nobutraslator', submenu: [
-      { label: 'Informazioni', click: () => dialog.showMessageBox(win, { title: 'Nobutraslator', message: 'Nobutraslator v2.0\nby Nobu\n\nTraduttore PDF, EPUB, DOCX, TXT, CBZ, HTML con AI.' }) },
+      { label: 'Informazioni', click: () => dialog.showMessageBox(win, { title: 'Nobutraslator', message: 'Nobutraslator v' + app.getVersion() + '\nby Nobu\n\nTraduttore PDF, EPUB, DOCX, TXT, CBZ, HTML con AI.' }) },
       { type: 'separator' }, { label: 'Esci', role: 'quit' }
     ]},
     { label: 'File', submenu: [
@@ -101,7 +101,7 @@ ipcMain.handle('extract-text', async (event, { base64, filename }) => {
       for (const name of imgFiles) {
         const data = await zip.files[name].async('base64');
         const ext2 = path.extname(name).toLowerCase();
-        const mime = ext2 === '.png' ? 'image/png' : ext2 === '.webp' ? 'image/webp' : 'image/jpeg';
+        const mime = ext2 === '.png' ? 'image/png' : ext2 === '.webp' ? 'image/webp' : ext2 === '.gif' ? 'image/gif' : 'image/jpeg';
         images.push({ name, b64: data, mime });
       }
       return { success: true, text: null, images, format: 'CBZ', pages: images.length };

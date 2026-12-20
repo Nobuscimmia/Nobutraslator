@@ -50,7 +50,7 @@ if errorlevel 1 (
 
 echo.
 echo  *** COMPLETATO! ***
-echo  Trovi il file in: dist\Nobutraslator Setup 1.0.0.exe
+echo  Trovi il file in: dist\Nobutraslator Setup 2.0.1.exe
 echo.
 start explorer "%CD%\dist"
 pause
